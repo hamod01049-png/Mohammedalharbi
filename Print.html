@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>تقرير الطباعة</title>
+<style>
+body{font-family:Arial,serif;padding:20px;color:#21313b}h1{margin:0}header{display:flex;justify-content:space-between;align-items:center}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border:1px solid #ddd;padding:8px;text-align:center}th{background:#f0f6fb}.section{margin-top:14px}
+</style>
+</head>
+<body>
+<header><div><h1>تقرير التحليل التربوي</h1><div id="meta"></div></div></header>
+<div id="content"></div>
+<script>
+try {
+  const raw = window.name || '';
+  if(raw){
+    const data = JSON.parse(raw);
+    document.getElementById('meta').innerHTML = 'المعلم: ' + (data.meta.teacher || '') + ' — ' + (data.meta.school || '');
+    const container = document.getElementById('content');
+    data.processed.forEach(pc => {
+      let html = '<div class="section"><h3>' + pc.label + ' — ملخص</h3>';
+      html += '<table><tr><th>عدد الطلاب</th><th>المتوسط %</th><th>الوسيط %</th><th>الانحراف %</th></tr>';
+      html += '<tr><td>' + pc.stats.count + '</td><td>' + pc.stats.meanPercent + '</td><td>' + pc.stats.median + '</td><td>' + pc.stats.stdDev + '</td></tr></table>';
+      html += '<h4 style="margin-top:10px">توزيع الفئات</h4><table><tr><th>ممتاز</th><th>جيد جداً</th><th>جيد</th><th>مقبول</th><th>ضعيف</th></tr><tr>';
+      html += '<td>' + pc.cats['ممتاز'].length + '</td><td>' + pc.cats['جيد جداً'].length + '</td><td>' + pc.cats['جيد'].length + '</td><td>' + pc.cats['مقبول'].length + '</td><td>' + pc.cats['ضعيف'].length + '</td></tr></table>';
+      html += '<h4 style="margin-top:10px">قائمة الطلاب</h4><table><tr><th>الرقم</th><th>الاسم</th><th>الدرجة</th><th>النسبة</th><th>الفئة</th></tr>';
+      pc.rows.forEach(function(r,i){ html += '<tr><td>' + (i+1) + '</td><td>' + r.name + '</td><td>' + r.grade + '</td><td>' + (Number(r.percent).toFixed(2)) + '%</td><td>' + r.category + '</td></tr>'; });
+      html += '</table></div>';
+      container.innerHTML += html;
+    });
+    const rec = document.createElement('div');
+    rec.className = 'section';
+    rec.innerHTML = '<h3>القراءة التربوية والتوصيات</h3><pre style="white-space:pre-wrap;">' + (data.recommendations || '') + '</pre>';
+    container.appendChild(rec);
+    window.print();
+  } else {
+    document.getElementById('content').innerText = 'لا توجد بيانات للطباعة — افتح هذه الصفحة من زر "طباعة" في صفحة التحليل.';
+  }
+} catch(e){
+  document.getElementById('content').innerText = 'حدث خطأ أثناء تجهيز صفحة الطباعة.';
+}
+</script>
+</body></html>

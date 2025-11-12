@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>التحليل التربوي الذكي - تقرير المعلم</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<style>
+:root{--bg:#f6f8fb;--card:#fff;--primary:#1e88e5;--accent:#22c55e;--muted:#556b78}
+*{box-sizing:border-box}body{font-family:'Cairo',sans-serif;margin:0;background:var(--bg);color:#042a3b;padding:16px}
+.container{max-width:1100px;margin:0 auto;background:var(--card);border-radius:10px;box-shadow:0 12px 30px rgba(2,6,23,0.06);overflow:hidden}
+header{background:linear-gradient(120deg,var(--primary),#0b5ea8);color:#fff;padding:18px;text-align:center}
+header h1{margin:0;font-size:1.2rem}
+.header-sub{opacity:.95;margin-top:6px}
+.section{padding:18px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+label{display:block;margin-bottom:6px;font-weight:600}
+input,select,textarea,button{font-family:inherit}
+input[type=text],input[type=number],select,textarea{width:100%;padding:10px;border:1px solid #e6eef7;border-radius:8px;font-size:1rem}
+textarea{min-height:80px;resize:vertical}
+.controls{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.btn{padding:10px 14px;border-radius:8px;border:0;background:var(--primary);color:#fff;cursor:pointer}
+.btn.secondary{background:#64748b}
+.btn.warn{background:#e76f51}
+.card{background:#f1f8ff;padding:12px;border-radius:8px;text-align:center}
+.table-wrap{overflow:auto;margin-top:12px}
+table{width:100%;border-collapse:collapse;margin-top:10px;font-size:0.95rem}
+th,td{padding:8px;border:1px solid #f1f8ff;text-align:center}
+th{background:var(--primary);color:#fff}
+.report{background:#fff;padding:14px;border-left:5px solid var(--accent);white-space:pre-line;margin-top:12px}
+.no-print{display:inline-block}
+.small{color:var(--muted);font-size:.95rem;margin-top:6px}
+.footer{padding:12px;text-align:center;font-size:13px;color:#fff;background:linear-gradient(120deg,#0b5ea8,#063b5c)}
+.chart-grid{display:grid;grid-template-columns:1fr;gap:14px;margin-top:12px}
+@media(min-width:900px){ .chart-grid{grid-template-columns:1fr 1fr} }
+@media print{ .no-print{display:none!important} header, .controls { page-break-after: avoid } .container{box-shadow:none} }
+.badge{display:inline-block;padding:6px 10px;border-radius:20px;background:#e8f5ff;color:#036; font-weight:600}
+.pair-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pair-row textarea{height:160px}
+.note{font-size:0.95rem;color:#334155}
+</style>
+</head>
+<body>
+<div class="container" id="app">
+  <header>
+    <h1>التحليل التربوي الذكي لنتائج الطلاب</h1>
+    <div class="header-sub">إعداد: <strong id="fixedTeacher">محمد الحربي</strong> — <strong id="fixedSchool">ثانوية الرازي</strong></div>
+  </header>
+
+  <div id="inputSection" class="section no-print">
+    <h3>إعداد الاختبار وإدخال البيانات</h3>
+    <div class="grid">
+      <div>
+        <label>اسم المعلم</label>
+        <input id="teacherName" type="text" value="محمد الحربي" />
+      </div>
+      <div>
+        <label>اسم المدرسة</label>
+        <input id="schoolName" type="text" value="ثانوية الرازي" />
+      </div>
+      <div>
+        <label>المادة (اختياري)</label>
+        <input id="subject" type="text" placeholder="مثال: الرياضيات" />
+      </div>
+      <div>
+        <label>نوع الاختبار</label>
+        <input id="testType" type="text" placeholder="مثال: اختبار منتصف الترم" />
+      </div>
+      <div>
+        <label>تاريخ الاختبار</label>
+        <input id="testDate" type="text" placeholder="مثال: 2025-11-10 أو 10/11/2025" />
+      </div>
+      <div>
+        <label>الدرجة الكلية (افتراضي 100)</label>
+        <input id="totalGrade" type="number" value="100" min="1" />
+      </div>
+      <div>
+        <label>عدد الفصول (1-10)</label>
+        <select id="classCount">
+          <option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option>
+          <option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option>
+          <option value="9">9</option><option value="10">10</option>
+        </select>
+      </div>
+    </div>
+
+    <div style="margin-top:12px">
+      <label>إدخال بيانات الفصول — نسخ/لصق من Excel</label>
+      <div id="pasteAreas"></div>
+      <div class="note">طريقة اللصق: يمكنك لصق عمودين (الاسم <strong>تاب</strong> الدرجة) في مربع الأسماء، أو لصق الأسماء في العمود الأيسر والدرجات في العمود الأيمن لسهل المطابقة. كل سطر يمثل طالبًا. يدعم حتى 50 طالبًا لكل فصل.</div>
+    </div>
+
+    <div style="margin-top:12px">
+      <label>إعدادات</label>
+      <div class="grid">
+        <div>
+          <label>حد الطلاب لكل فصل</label>
+          <input id="limitStudents" type="number" value="50" min="5" />
+        </div>
+        <div>
+          <label>عرض رسوم بيانية إضافية</label>
+          <select id="extraCharts">
+            <option value="all">كل الرسوم البيانية</option>
+            <option value="basic">أساسية فقط</option>
+            <option value="none">لا شيء</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button id="analyzeBtn" class="btn">تحليل تربوي متقدم</button>
+      <button id="resetBtn" class="btn secondary">إعادة ضبط</button>
+      <button id="exportPdfBtn" class="btn warn">تنزيل تقرير PDF</button>
+      <button id="downloadCsvBtn" class="btn secondary">تنزيل CSV مصنّف</button>
+    </div>
+
+    <div id="message" class="small" style="color:#b02a37;margin-top:8px"></div>
+  </div>
+
+  <div id="resultsSection" class="section" style="display:none">
+    <h3>نتائج وتحليلات <span class="badge" id="countBadge"></span></h3>
+    <div id="metaArea" class="small"></div>
+    <div id="summaryArea"></div>
+    <div class="chart-grid" id="chartsGrid"></div>
+    <div id="perClassArea"></div>
+    <div id="finalPedReport" class="report"></div>
+
+    <div class="controls no-print" style="margin-top:12px">
+      <button id="printBtn" class="btn">طباعة (صفحة مستقلة)</button>
+      <button id="backBtn" class="btn secondary">العودة للتعديل</button>
+    </div>
+  </div>
+
+  <div class="footer" style="text-align:center;padding:12px;background:linear-gradient(120deg,#0b5ea8,#063b5c);color:#fff">
+    إعداد: <strong id="footerTeacher">محمد الحربي</strong> — <strong id="footerSchool">ثانوية الرازي</strong>
+  </div>
+</div>
+
+<script>
+/* Utilities */
+function toFixed(n,d=2){ return Number(n).toFixed(d) }
+function mean(a){ return a.reduce((s,x)=>s+x,0)/a.length }
+function median(a){ const s=[...a].sort((x,y)=>x-y); const m=Math.floor(s.length/2); return s.length%2? s[m]: (s[m-1]+s[m])/2 }
+function stdPop(a){ const m=mean(a); return Math.sqrt(a.reduce((s,x)=>s+Math.pow(x-m,2),0)/a.length) }
+function classifyPercent(p){ if(p>=90) return 'ممتاز'; if(p>=80) return 'جيد جداً'; if(p>=70) return 'جيد'; if(p>=60) return 'مقبول'; return 'ضعيف' }
+function escapeHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') }
+
+/* Build dynamic paste areas supporting two textareas per class */
+const pasteAreas = document.getElementById('pasteAreas');
+const classCount = document.getElementById('classCount');
+const limitStudents = document.getElementById('limitStudents');
+function buildPasteAreas(){
+  pasteAreas.innerHTML='';
+  const n = Math.min(10, Number(classCount.value));
+  for(let i=1;i<=n;i++){
+    const div = document.createElement('div');
+    div.style.marginTop='12px';
+    div.innerHTML = `<h4>الفصل ${i}</h4>
+      <div class="pair-row">
+        <div>
+          <label>لصق الأسماء (يمكن احتواء كل سطر على: الاسم\tالدرجة)</label>
+          <textarea class="pasteAreaNames" data-class="${i}" placeholder="مثال:\nأحمد\t85\nسارة\t78"></textarea>
+        </div>
+        <div>
+          <label>لصق الدرجات (اختياري — استخدمه إذا لم تضع الدرجات مع الأسماء)</label>
+          <textarea class="pasteAreaGrades" data-class="${i}" placeholder="مثال:\n85\n78\n90"></textarea>
+        </div>
+      </div>`;
+    pasteAreas.appendChild(div);
+  }
+}
+classCount.addEventListener('change', buildPasteAreas);
+document.addEventListener('DOMContentLoaded', buildPasteAreas);
+
+/* Parse pasted: either names field contains tab-separated grade, or separate grades field used */
+function parseClassData(namesText, gradesText){
+  const nameLines = namesText.split(/[\r\n]+/).map(l=>l.trim()).filter(Boolean);
+  const gradeLines = gradesText.split(/[\r\n]+/).map(l=>l.trim()).filter(Boolean);
+  const rows = [];
+  for(let i=0;i<Math.max(nameLines.length, gradeLines.length); i++){
+    let name = '';
+    let grade = null;
+    if(i < nameLines.length){
+      const parts = nameLines[i].split(/[\t,;]+/).map(p=>p.trim());
+      if(parts.length >= 2 && parts[1] !== ''){
+        name = parts[0];
+        const g = Number(parts.slice(1).join(''));
+        grade = isNaN(g)? null : g;
+      } else {
+        name = parts[0] || '';
+      }
+    }
+    if((grade === null || grade === undefined) && i < gradeLines.length){
+      const g = Number(gradeLines[i].replace(/[^\d.\-]/g,''));
+      grade = isNaN(g)? null : g;
+    }
+    if(!name && i < gradeLines.length){
+      const parts2 = gradeLines[i].split(/[\t,;]+/).map(p=>p.trim());
+      if(parts2.length>=2 && isNaN(Number(parts2[0]))){
+        name = parts2[0];
+        grade = Number(parts2[1]) || null;
+      }
+    }
+    if(name || grade!==null){
+      rows.push({name: name || ('طالب'+(i+1)), grade: grade});
+    }
+  }
+  return rows;
+}
+
+/* Main analyze */
+document.getElementById('analyzeBtn').addEventListener('click', ()=> {
+  document.getElementById('message').innerText='';
+  const teacher = document.getElementById('teacherName').value.trim() || 'محمد الحربي';
+  const school = document.getElementById('schoolName').value.trim() || 'ثانوية الرازي';
+  const subject = document.getElementById('subject').value.trim() || '';
+  const testType = document.getElementById('testType').value.trim() || '';
+  const testDate = document.getElementById('testDate').value.trim() || '';
+  const total = Number(document.getElementById('totalGrade').value) || 100;
+  const limit = Math.max(5, Number(limitStudents.value) || 50);
+
+  const namesAreas = Array.from(document.querySelectorAll('.pasteAreaNames'));
+  const gradesAreas = Array.from(document.querySelectorAll('.pasteAreaGrades'));
+  const classes = [];
+  for(let i=0;i<namesAreas.length;i++){
+    const namesText = namesAreas[i].value || '';
+    const gradesText = (gradesAreas[i] && gradesAreas[i].value) ? gradesAreas[i].value : '';
+    const rows = parseClassData(namesText, gradesText).slice(0, limit);
+    classes.push({label: `الفصل ${i+1}`, rows});
+  }
+
+  const any = classes.some(c=>c.rows.length>0);
+  if(!any){ document.getElementById('message').innerText='الرجاء إدخال بيانات فصل واحد على الأقل.'; return; }
+
+  const processed = classes.map(c=>{
+    const valid = c.rows.filter(r=>r.grade!==null && !isNaN(r.grade));
+    const grades = valid.map(r=>r.grade);
+    const percents = grades.map(g=> (g/total)*100 );
+    const m = grades.length? mean(grades):0;
+    const mp = percents.length? mean(percents):0;
+    const medp = percents.length? median(percents):0;
+    const sd = percents.length? stdPop(percents):0;
+    const cats={'ممتاز':[],'جيد جداً':[],'جيد':[],'مقبول':[],'ضعيف':[]};
+    const rows = valid.map((r,idx)=>{
+      const pct = (r.grade/total)*100;
+      const cat = classifyPercent(pct);
+      const diff = pct - mp;
+      cats[cat].push({...r, percent:pct, category:cat, diffFromMean:diff});
+      return {...r, percent:pct, category:cat, diffFromMean:diff};
+    });
+    return {label:c.label, rows, stats:{count:rows.length, meanGrade: toFixed(m,2), meanPercent: toFixed(mp,2), median: toFixed(medp,2), stdDev: toFixed(sd,2), maxGrade: grades.length? Math.max(...grades):0, minGrade: grades.length? Math.min(...grades):0}, cats};
+  });
+
+  renderResults({teacher,school,subject,testType,testDate,total,processed});
+});
+
+/* Render results with comparisons */
+let charts = [];
+function clearCharts(){ charts.forEach(ch=>{ try{ ch.destroy(); }catch(e){} }); charts=[]; document.getElementById('chartsGrid').innerHTML=''; }
+function renderResults(ctx){
+  const {teacher,school,subject,testType,testDate,total,processed} = ctx;
+  document.getElementById('fixedTeacher').innerText = teacher;
+  document.getElementById('fixedSchool').innerText = school;
+  document.getElementById('footerTeacher').innerText = teacher;
+  document.getElementById('footerSchool').innerText = school;
+
+  document.getElementById('inputSection').style.display='none';
+  document.getElementById('resultsSection').style.display='block';
+  const totalStudents = processed.reduce((s,p)=>s+Number(p.stats.count),0);
+  document.getElementById('countBadge').innerText = totalStudents + ' طالب';
+
+  const metaArea = document.getElementById('metaArea');
+  metaArea.innerHTML = `المادة: <strong>${escapeHtml(subject)}</strong> — نوع الاختبار: <strong>${escapeHtml(testType)}</strong> — التاريخ: <strong>${escapeHtml(testDate)}</strong>`;
+
+  // summary and aggregated
+  const summary = document.getElementById('summaryArea');
+  let aggCount=0, aggWeighted=0; let aggCats={'ممتاز':0,'جيد جداً':0,'جيد':0,'مقبول':0,'ضعيف':0};
+  processed.forEach(pc=>{ aggCount+=pc.stats.count; aggWeighted += Number(pc.stats.meanPercent) * pc.stats.count; for(const k in pc.cats) aggCats[k]+=pc.cats[k].length; });
+  const overallAvg = aggCount? aggWeighted/aggCount:0;
+  summary.innerHTML = `<div class="small">المعلم: <strong>${escapeHtml(teacher)}</strong> — المدرسة: <strong>${escapeHtml(school)}</strong></div>
+  <div style="margin-top:8px"><strong>المتوسط العام المرجح:</strong> ${toFixed(overallAvg,2)}% — <strong>توزيع الفئات:</strong> ممتاز(${aggCats['ممتاز']}), جيد جداً(${aggCats['جيد جداً']}), جيد(${aggCats['جيد']}), مقبول(${aggCats['مقبول']}), ضعيف(${aggCats['ضعيف']})</div>`;
+
+  clearCharts();
+  const chartsGrid = document.getElementById('chartsGrid');
+
+  // Chart: average per class
+  const avgCanvas = document.createElement('canvas'); chartsGrid.appendChild(avgCanvas);
+  const labels = processed.map(p=>p.label);
+  const avgs = processed.map(p=> Number(p.stats.meanPercent));
+  const avgChart = new Chart(avgCanvas.getContext('2d'), { type:'bar', data:{ labels, datasets:[{ label:'متوسط النسبة %', data:avgs, backgroundColor:'#1e88e5' }] }, options:{ responsive:true, plugins:{legend:{display:false}} } });
+  charts.push(avgChart);
+
+  // stacked category chart per class
+  const stackCanvas = document.createElement('canvas'); chartsGrid.appendChild(stackCanvas);
+  const categories = ['ضعيف','مقبول','جيد','جيد جداً','ممتاز'];
+  const datasets = categories.map((cat,ci)=> ({
+    label: cat,
+    data: processed.map(p=> p.cats[cat].length ),
+    backgroundColor: ['#e74c3c','#f39c12','#3498db','#2ecc71','#9b59b6'][ci]
+  }));
+  const stackChart = new Chart(stackCanvas.getContext('2d'), { type:'bar', data:{ labels, datasets }, options:{ responsive:true, plugins:{legend:{position:'bottom'}}, scales:{x:{stacked:true}, y:{stacked:true}} } });
+  charts.push(stackChart);
+
+  // histogram per class
+  processed.forEach((pc,idx)=>{
+    const canvas = document.createElement('canvas'); chartsGrid.appendChild(canvas);
+    const scores = pc.rows.map(r=> r.percent );
+    const bins = [0,50,60,70,80,90,100];
+    const counts = bins.slice(0,-1).map((b,i)=> scores.filter(s=> s>=bins[i] && s<bins[i+1]).length);
+    const ch = new Chart(canvas.getContext('2d'), { type:'bar', data:{ labels: bins.slice(0,-1).map((b,i)=>`${bins[i]}-${bins[i+1]-1}%`), datasets:[{ label:pc.label + ' (هيستوجرام)', data:counts, backgroundColor:'#3b82f6' }] }, options:{ responsive:true, plugins:{legend:{display:false}} } });
+    charts.push(ch);
+  });
+
+  // per class tables and pedagogical notes
+  const perClassArea = document.getElementById('perClassArea'); perClassArea.innerHTML='';
+  processed.forEach((pc,pi)=>{
+    let card = `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+      <div class="card"><h4>${pc.label}</h4><div class="small">الطلاب: ${pc.stats.count}</div><div style="font-weight:700">${pc.stats.meanPercent}%</div></div>
+      <div class="card"><h4>الوسيط</h4><div class="small">${pc.stats.median}%</div></div>
+      <div class="card"><h4>الانحراف</h4><div class="small">${pc.stats.stdDev}%</div></div>
+      <div class="card"><h4>نطاق الدرجات</h4><div class="small">${pc.stats.minGrade} - ${pc.stats.maxGrade}</div></div>
+    </div>`;
+    let table = `<h4 style="margin-top:10px">${pc.label} — قائمة الطلاب</h4><div class="table-wrap"><table><thead><tr><th>الرقم</th><th>الاسم</th><th>الدرجة</th><th>النسبة</th><th>الفئة</th><th>فرق عن المتوسط</th></tr></thead><tbody>`;
+    pc.rows.forEach((r,i)=> table += `<tr><td>${i+1}</td><td>${escapeHtml(r.name)}</td><td>${r.grade}</td><td>${toFixed(r.percent,2)}%</td><td>${r.category}</td><td>${toFixed(r.diffFromMean,2)}</td></tr>`);
+    table += `</tbody></table></div>`;
+    const ped = generatePedagogical(pc);
+    perClassArea.innerHTML += card + table + `<div class="report" style="margin-top:8px">${ped}</div>`;
+  });
+
+  // final aggregated pedagogical report
+  const final = document.getElementById('finalPedReport');
+  final.innerText = generateFinalReport({processed, overallAvg: overallAvg});
+
+  // store global
+  window._processed = { processed, meta:{teacher,school,subject,testType,testDate,total} };
+}
+
+/* Pedagogical text generators (deep automatic recommendations) */
+function generatePedagogical(pc){
+  const meanP = Number(pc.stats.meanPercent);
+  const medP = Number(pc.stats.median);
+  const sd = Number(pc.stats.stdDev);
+  const total = pc.stats.count;
+  let text = `قراءة تربوية ${pc.label}:\n`;
+  text += `- المتوسط: ${pc.stats.meanPercent}% — الوسيط: ${pc.stats.median}% — الانحراف المعياري: ${pc.stats.stdDev}%.\n`;
+  if(Math.abs(meanP - medP) < 3) text += "- تفسير: تقارب المتوسط والوسيط يدل على توزيع متماثل نسبياً.\n";
+  else if(medP > meanP) text += "- تفسير: الوسيط أعلى من المتوسط؛ وجود طلاب منخفضي الأداء يسحب المتوسط للأسفل.\n";
+  else text += "- تفسير: المتوسط أعلى من الوسيط؛ وجود طلاب متفوقين يؤثرون في المتوسط.\n";
+  if(sd >= 20) text += "- ملاحظة: انحراف معياري مرتفع → تفاوت كبير؛ أوصي بتدخلات فردية وتصنيف طلابي دقيق.\n";
+  else if(sd >= 10) text += "- ملاحظة: تباين متوسط → نفذ تعلم متباين وأنشطة تقوية موجهة.\n";
+  else text += "- ملاحظة: انحراف منخفض → تجانس مستويات؛ التركيز على الإثراء والتحدي.\n";
+
+  text += "\nتوصيات عملية (قابلة للتنفيذ):\n";
+  if(meanP < 60){
+    text += "- قصيرة المدى: جلسات دعم أسبوعية، خرائط مفاهيم، اختبارات قصيرة لتحفيز التقدم.\n- متوسطة المدى: وحدات مصغرة لتقسيم المفاهيم وصياغة تعلم تراكمي.\n- طويلة المدى: مراجعة استراتيجيات التقويم وبناء بنك تدريجي للأسئلة.\n";
+  } else if(meanP < 75){
+    text += "- قصيرة المدى: أنشطة مراجعة تفاعلية ومجموعات تعلم مختلطة.\n- متوسطة المدى: مجموعات تقوية مع متابعة فردية.\n- طويلة المدى: موارد إثرائية للطلاب المتقدمين.\n";
+  } else {
+    text += "- قصيرة المدى: أنشطة إثرائية وتحديات معرفية.\n- متوسطة المدى: مشاريع تطبيقية لتعميق الفهم.\n- طويلة المدى: برامج إثراء وتوجيه للمتفوقين.\n";
+  }
+
+  const weakCount = pc.cats['ضعيف'].length;
+  if(weakCount > Math.max(3, Math.floor(total * 0.15))){
+    text += `\nملاحظة خاصة: وجود ${weakCount} طالب/طالبات في فئة "ضعيف" — ضرورة خطة دعم فردي ومتابعة وثيقة.\n`;
+  }
+
+  text += "\nمؤشرات لقياس التحسن:\n- إجراء تقويم تكويني كل أسبوعين.\n- متابعة المتوسطات الشهرية.\n- تتبع تقدم كل طالب وضبط التدخلات.\n";
+
+  return text;
+}
+
+function generateFinalReport({processed, overallAvg}){
+  let txt = "تحليل تربوي شامل للفصول:\n";
+  txt += `- المتوسط العام المرجح: ${toFixed(overallAvg,2)}%.\n\n`;
+  processed.forEach(pc=>{
+    txt += `${pc.label}: متوسط ${pc.stats.meanPercent}%، عدد ${pc.stats.count}.\n`;
+  });
+  txt += `\nتوصيات عامة:\n- استخدام التقييم التكويني الدوري.\n- تطبيق أنشطة متباينة وفق الفئات.\n- جلسات دعم فردية ومجموعات تقوية.\n\nالخلاصة:\nخارطة طريق قابلة للتنفيذ لتحسين الأداء.\n`;
+  return txt;
+}
+
+/* Export PDF */
+document.getElementById('exportPdfBtn').addEventListener('click', ()=> {
+  if(document.getElementById('resultsSection').style.display === 'none'){ document.getElementById('message').innerText='لا يوجد نتائج للطباعة. نفّذ التحليل أولاً.'; return; }
+  const opt = { margin:10, filename:`تقرير_التحليل_${new Date().toISOString().slice(0,10)}.pdf`, image:{type:'jpeg',quality:0.98}, html2canvas:{scale:2}, jsPDF:{unit:'mm',format:'a4',orientation:'portrait'} };
+  const element = document.querySelector('.container').cloneNode(true);
+  element.querySelectorAll('.no-print').forEach(n=> n.remove());
+  html2pdf().set(opt).from(element).save();
+});
+/* CSV */
+document.getElementById('downloadCsvBtn').addEventListener('click', ()=> {
+  if(!window._processed){ document.getElementById('message').innerText='لا توجد بيانات للتصدير.'; return; }
+  const parts = [];
+  window._processed.processed.forEach(pc=>{
+    parts.push(`"${pc.label}"`);
+    parts.push('الرقم,الاسم,الدرجة,النسبة,الفئة,فرق عن المتوسط');
+    pc.rows.forEach((r,i)=> parts.push(`${i+1},"${r.name}",${r.grade},${toFixed(r.percent,2)},"${r.category}",${toFixed(r.diffFromMean,2)}`));
+    parts.push('');
+  });
+  const blob = new Blob([parts.join('\n')], {type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `النتائج_المصنفة_${new Date().toISOString().slice(0,10)}.csv`; a.click(); URL.revokeObjectURL(url);
+});
+
+/* Back & Print */
+document.getElementById('backBtn').addEventListener('click', ()=> {
+  document.getElementById('resultsSection').style.display='none';
+  document.getElementById('inputSection').style.display='block';
+  clearCharts();
+});
+document.getElementById('printBtn').addEventListener('click', ()=> {
+  // open a standalone print page (print.html) and pass data via window.name
+  if(!window._processed){ alert('لا توجد نتائج للطباعة.'); return; }
+  const printWin = window.open('print.html','_blank');
+  try {
+    // Pass stringified data through window.name after the page loads
+    const payload = { processed: window._processed.processed, meta: window._processed.meta, recommendations: document.getElementById('finalPedReport').innerText };
+    // wait until new window is ready
+    const trySetName = () => {
+      try {
+        if(printWin && printWin.document && printWin.location){
+          printWin.name = JSON.stringify(payload);
+        } else {
+          setTimeout(trySetName, 200);
+        }
+      } catch(e){
+        // some browsers restrict immediate access; retry a bit
+        setTimeout(trySetName, 200);
+      }
+    };
+    setTimeout(trySetName, 300);
+  } catch(e){
+    alert('تعذر فتح صفحة الطباعة المستقلة. حاول السماح بالنوافذ المنبثقة أو اطبع مباشرة من المتصفح.');
+  }
+});
+
+function openPrintWindow(){
+  // kept for backward compat (not used)
+  if(!window._processed){ alert('لا توجد نتائج للطباعة.'); return; }
+  const meta = window._processed.meta;
+  const processed = window._processed.processed;
+  let html = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير طباعة</title><style>body{font-family:Arial,serif;padding:20px;color:#21313b}h1{margin:0}header{display:flex;justify-content:space-between;align-items:center}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border:1px solid #ddd;padding:8px;text-align:center}th{background:#f0f6fb}.section{margin-top:14px}</style></head><body>`;
+  html += `<header><div><h1>تقرير التحليل التربوي</h1><div>المعلم: ${escapeHtml(meta.teacher)} — ${escapeHtml(meta.school)}</div></div><div><strong>المادة:</strong> ${escapeHtml(meta.subject)} — <strong>التاريخ:</strong> ${escapeHtml(meta.testDate)}</div></header>`;
+  processed.forEach(pc=>{
+    html += `<div class="section"><h3>${pc.label} — ملخص</h3><table><tr><th>عدد الطلاب</th><th>المتوسط %</th><th>الوسيط %</th><th>الانحراف %</th></tr><tr><td>${pc.stats.count}</td><td>${pc.stats.meanPercent}</td><td>${pc.stats.median}</td><td>${pc.stats.stdDev}</td></tr></table>`;
+    html += `<h4 style="margin-top:10px">توزيع الفئات</h4><table><tr><th>ممتاز</th><th>جيد جداً</th><th>جيد</th><th>مقبول</th><th>ضعيف</th></tr><tr><td>${pc.cats['ممتاز'].length}</td><td>${pc.cats['جيد جداً'].length}</td><td>${pc.cats['جيد'].length}</td><td>${pc.cats['مقبول'].length}</td><td>${pc.cats['ضعيف'].length}</td></tr></table>`;
+    html += `<h4 style="margin-top:10px">قائمة الطلاب</h4><table><tr><th>الرقم</th><th>الاسم</th><th>الدرجة</th><th>النسبة</th><th>الفئة</th></tr>`;
+    pc.rows.forEach((r,i)=> html += `<tr><td>${i+1}</td><td>${escapeHtml(r.name)}</td><td>${r.grade}</td><td>${toFixed(r.percent,2)}%</td><td>${r.category}</td></tr>`);
+    html += `</table></div>`;
+  });
+  html += `<div class="section"><h3>القراءة التربوية والتوصيات</h3><p>${escapeHtml(document.getElementById('finalPedReport').innerText)}</p></div>`;
+  html += `<footer style="margin-top:20px">إعداد: ${escapeHtml(meta.teacher)} — ${escapeHtml(meta.school)} — تاريخ: ${new Date().toLocaleDateString()}</footer>`;
+  html += `</body></html>`;
+  const w = window.open('','_blank'); w.document.write(html); w.document.close();
+}
+
+window._processed = null;
+function setGlobal(proc){ window._processed = { processed: proc, meta:{ teacher: document.getElementById('teacherName').value || 'محمد الحربي', school: document.getElementById('schoolName').value || 'ثانوية الرازي', subject: document.getElementById('subject').value || '', testType: document.getElementById('testType').value || '', testDate: document.getElementById('testDate').value || '' } }; }
+(function(){
+  const orig = renderResults;
+  renderResults = function(ctx){
+    orig(ctx);
+    setGlobal({processed: ctx.processed, meta:{ teacher: document.getElementById('teacherName').value || 'محمد الحربي', school: document.getElementById('schoolName').value || 'ثانوية الرازي', subject: document.getElementById('subject').value || '', testType: document.getElementById('testType').value || '', testDate: document.getElementById('testDate').value || '' }});
+  }
+})();
+</script>
+</body>
+</html>
